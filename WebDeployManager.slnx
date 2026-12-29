@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WebDeployManager.Core/WebDeployManager.Core.csproj" />
+    <Project Path="src/WebDeployManager.Cli/WebDeployManager.Cli.csproj" />
+    <Project Path="src/WebDeployManager.Desktop/WebDeployManager.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WebDeployManager.Core.Tests/WebDeployManager.Core.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,38 @@
+# Auto-detect text files and normalize line endings in the repository.
+* text=auto
+
+# C# / .NET sources
+*.cs text diff=csharp
+*.csproj text
+*.slnx text
+*.props text
+*.targets text
+*.xaml text
+*.json text
+*.md text
+*.yml text
+*.yaml text
+*.xml text
+*.config text
+*.editorconfig text
+*.gitignore text
+*.gitattributes text
+
+# Windows scripts
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Windows-specific files
+*.sln text eol=crlf
+*.slnx text eol=crlf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.zip binary
+*.dll binary
+*.exe binary
+*.pdb binary

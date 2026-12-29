@@ -1,0 +1,47 @@
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+*.cache
+*.pidb
+*.pdb
+*.tmp
+*.log
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+artifacts/
+TestResults/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+publish/
+*.binlog
+
+# Rider / ReSharper
+.idea/
+*.DotSettings.user
+_ReSharper*/
+*.[Rr]e[Ss]harper
+
+# Nullability / code analysis
+*.received.*
+
+# OS / Explorer
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local runtime data (if the app is run from a working copy)
+Backups/
+webdeploy.settings.json
