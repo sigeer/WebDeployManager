@@ -37,18 +37,13 @@ jobs:
           -p:DebugType=none
           -o artifacts/cli
 
-      - name: Package
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force artifacts/release | Out-Null
-          Compress-Archive -Path artifacts/desktop/WebDeployManager.Desktop.exe -DestinationPath artifacts/release/WebDeployManager-Desktop-win-x86.zip
-          Compress-Archive -Path artifacts/cli/wdm.exe -DestinationPath artifacts/release/wdm-win-x64.zip
-
       - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: release-packages
-          path: artifacts/release/*.zip
+          name: release-executables
+          path: |
+            artifacts/desktop/WebDeployManager.Desktop.exe
+            artifacts/cli/wdm.exe
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -60,16 +55,21 @@ jobs:
           $notes = @"
           WebDeployManager $tag
 
-          - WebDeployManager-Desktop-win-x86.zip：WPF 桌面程序，自包含单文件（win-x86），目标机器无需安装 .NET 运行时。
-          - wdm-win-x64.zip：命令行工具 wdm，自包含单文件（win-x64），目标机器无需安装 .NET 运行时。
+          - WebDeployManager.Desktop.exe：WPF 桌面程序，自包含单文件（win-x86），目标机器无需安装 .NET 运行时。
+          - wdm.exe：命令行工具 wdm，自包含单文件（win-x64），目标机器无需安装 .NET 运行时。
 
-          解压后直接运行即可；数据目录默认为可执行文件所在目录（站点配置与 Backups 都保存在那里），CLI 可用 --data-dir 指定其他目录。
+          直接运行即可；数据目录默认为可执行文件所在目录（站点配置与 Backups 都保存在那里），CLI 可用 --data-dir 指定其他目录。
           "@
           $assets = @(
-            "artifacts/release/WebDeployManager-Desktop-win-x86.zip",
-            "artifacts/release/wdm-win-x64.zip"
+            "artifacts/desktop/WebDeployManager.Desktop.exe",
+            "artifacts/cli/wdm.exe"
           )
           if (gh release view $tag --json tagName 2>$null) {
+            # 已存在同名 Release：移除旧版 zip 附件，更新说明并上传 exe。
+            foreach ($old in @("WebDeployManager-Desktop-win-x86.zip", "wdm-win-x64.zip")) {
+              gh release delete-asset $tag $old --yes 2>$null
+            }
+            gh release edit $tag --title "WebDeployManager $tag" --notes $notes
             gh release upload $tag @assets --clobber
           } else {
             gh release create $tag @assets --title "WebDeployManager $tag" --notes $notes

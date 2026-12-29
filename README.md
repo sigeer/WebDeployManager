@@ -163,7 +163,7 @@ dotnet publish src/WebDeployManager.Cli/WebDeployManager.Cli.csproj -c Release -
 
 桌面程序默认输出到 `src/WebDeployManager.Desktop/bin/Release/net10.0-windows/publish/desktop-win-x86/`。
 
-推送 `v*` 标签（如 `git tag v1.0.0 && git push origin v1.0.0`）会触发 `.github/workflows/release.yml`：运行测试、发布桌面程序与 CLI，并把 `WebDeployManager-Desktop-win-x86.zip` 和 `wdm-win-x64.zip` 上传到对应的 GitHub Release。
+推送 `v*` 标签（如 `git tag v1.0.0 && git push origin v1.0.0`）会触发 `.github/workflows/release.yml`：运行测试、发布桌面程序与 CLI，并把两个单文件直接作为附件（`WebDeployManager.Desktop.exe`、`wdm.exe`）上传到对应的 GitHub Release。
 
 ## 限制与注意事项
 
