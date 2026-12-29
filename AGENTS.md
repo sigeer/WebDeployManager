@@ -150,20 +150,26 @@ dotnet test tests/WebDeployManager.Core.Tests/WebDeployManager.Core.Tests.csproj
 
 ### 发布
 
-WPF 不支持 `PublishTrimmed`（`error NETSDK1168`），体积靠单文件压缩；两个产物都是自包含单文件，最终文件名带目标环境：
+WPF 不支持 `PublishTrimmed`（`error NETSDK1168`），体积靠单文件压缩；两个产物都按 `win-x64`、`win-x86`、`win-arm64` 三个 RID 发布自包含单文件，最终文件名带目标平台：
 
 ```bash
-# 桌面程序：win-x86，约 58 MB → WebDeployManager-Desktop-win-x86.exe
-# 输出到 src/WebDeployManager.Desktop/bin/Release/net10.0-windows/publish/desktop-win-x86/
+# 桌面程序（默认 win-x64）：约 58 MB → WebDeployManager-Desktop-win-x64.exe
+# 输出到 src/WebDeployManager.Desktop/bin/Release/net10.0-windows/publish/desktop-win-x64/
 dotnet publish src/WebDeployManager.Desktop/WebDeployManager.Desktop.csproj -c Release -p:PublishProfile=FolderProfile
 
-# 命令行：win-x64，约 36 MB → wdm-win-x64.exe
+# 命令行（默认 win-x64）：约 36 MB → wdm-win-x64.exe
 # 输出到 src/WebDeployManager.Cli/bin/Release/net10.0/publish/wdm-win-x64/
-dotnet publish src/WebDeployManager.Cli/WebDeployManager.Cli.csproj -c Release -p:PublishProfile=win-x64
+dotnet publish src/WebDeployManager.Cli/WebDeployManager.Cli.csproj -c Release -p:PublishProfile=win
+
+# 其他平台：同样使用 profile，用 -r 覆盖 RuntimeIdentifier
+dotnet publish src/WebDeployManager.Desktop/WebDeployManager.Desktop.csproj -c Release -p:PublishProfile=FolderProfile -r win-arm64
+dotnet publish src/WebDeployManager.Cli/WebDeployManager.Cli.csproj -c Release -p:PublishProfile=win -r win-x86
 ```
 
-- 桌面程序和 CLI 的输出文件名分别由各自的 `Properties/PublishProfiles/*.pubxml` 中的 `AssemblyName` 决定（`WebDeployManager-Desktop-win-x86`、`wdm-win-x64`）。不要在命令行用 `-p:AssemblyName=...` 全局传入：该属性会传播到被引用的 Core 项目，导致 `NETSDK1152` 发布输出重名。
-- 推送 `v*` 标签（如 `git tag v1.0.0 && git push origin v1.0.0`）触发 `.github/workflows/release.yml`：运行测试、发布两个 exe，并直接作为 Release 附件上传（不打包 zip）；同名 Release 已存在时更新说明并覆盖上传，不自动删除旧附件（由维护者手动清理）。
+- 发布设置集中在两个 pubxml 中（Desktop：`FolderProfile.pubxml`，CLI：`win.pubxml`）：自包含、单文件、压缩、`DebugType=none`，以及 `AssemblyName=WebDeployManager-Desktop-$(RuntimeIdentifier)` / `wdm-$(RuntimeIdentifier)`。profile 中默认 `RuntimeIdentifier=win-x64`；命令行 `-r <rid>` 作为全局属性覆盖它，`AssemblyName` 与 `PublishDir` 里的 `$(RuntimeIdentifier)` 随之变化，所以 workflow 对三个平台都只传 `-p:PublishProfile=... -r $rid`，不再重复 `-p:PublishSingleFile=...` 等参数。
+- 版本号由根目录 `Directory.Build.props` 设置（默认 `Version=1.0.0`，同时设置 `Product=WebDeployManager`、`Copyright`），对 Core/Desktop/CLI 生效，对应 exe 的 `FileVersion`/`ProductVersion`/`ProductName`。workflow 会从标签名去掉前缀 `v` 作为版本（`v1.2.3` → `-p:Version=1.2.3`）；发新版本时改标签即可，无需改 `Directory.Build.props`，如需调整默认版本则改该文件。
+- 不要在命令行用 `-p:AssemblyName=...` 全局传入：该属性会传播到被引用的 Core 项目，导致 `NETSDK1152` 发布输出重名；写在 pubxml 里则只对当前项目生效。
+- 推送 `v*` 标签（如 `git tag v1.0.0 && git push origin v1.0.0`）触发 `.github/workflows/release.yml`：运行测试，循环发布 `win-x64`、`win-x86`、`win-arm64` 三个 RID 的桌面程序与 CLI（共 6 个 exe），直接作为 Release 附件上传（不打包 zip）；同名 Release 已存在时更新说明并覆盖上传，不自动删除旧附件（由维护者手动清理）。
 
 ## 限制与注意事项
 

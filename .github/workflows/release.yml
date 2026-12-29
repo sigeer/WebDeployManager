@@ -24,22 +24,28 @@ jobs:
       - name: Test
         run: dotnet test tests/WebDeployManager.Core.Tests/WebDeployManager.Core.Tests.csproj -c Release
 
-      - name: Publish Desktop (self-contained, single-file, win-x86)
-        run: dotnet publish src/WebDeployManager.Desktop/WebDeployManager.Desktop.csproj -c Release -p:PublishProfile=FolderProfile -o artifacts/desktop
-
-      - name: Publish CLI (self-contained, single-file, win-x64)
-        run: >-
-          dotnet publish src/WebDeployManager.Cli/WebDeployManager.Cli.csproj
-          -c Release -p:PublishProfile=win-x64
-          -o artifacts/cli
+      - name: Publish executables (win-x64, win-x86, win-arm64)
+        shell: pwsh
+        run: |
+          $rids = @("win-x64", "win-x86", "win-arm64")
+          # 标签 v1.2.3 → 程序版本 1.2.3；手动触发时用 Directory.Build.props 里的默认版本。
+          $version = "1.0.0"
+          if ("${{ github.ref_name }}" -match '^v(.+)$') { $version = $Matches[1] }
+          Write-Host "Version: $version"
+          foreach ($rid in $rids) {
+            dotnet publish src/WebDeployManager.Desktop/WebDeployManager.Desktop.csproj -c Release -p:PublishProfile=FolderProfile -r $rid "-p:Version=$version" -o "artifacts/desktop-$rid"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            dotnet publish src/WebDeployManager.Cli/WebDeployManager.Cli.csproj -c Release -p:PublishProfile=win -r $rid "-p:Version=$version" -o "artifacts/cli-$rid"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
       - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
         with:
           name: release-executables
           path: |
-            artifacts/desktop/WebDeployManager-Desktop-win-x86.exe
-            artifacts/cli/wdm-win-x64.exe
+            artifacts/desktop-win-*/WebDeployManager-Desktop-win-*.exe
+            artifacts/cli-win-*/wdm-win-*.exe
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -48,18 +54,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ github.ref_name }}"
+          $rids = @("win-x64", "win-x86", "win-arm64")
+          $assets = @()
+          foreach ($rid in $rids) {
+            $assets += "artifacts/desktop-$rid/WebDeployManager-Desktop-$rid.exe"
+            $assets += "artifacts/cli-$rid/wdm-$rid.exe"
+          }
           $notes = @"
           WebDeployManager $tag
 
-          - WebDeployManager-Desktop-win-x86.exe：WPF 桌面程序，自包含单文件（win-x86），目标机器无需安装 .NET 运行时。
-          - wdm-win-x64.exe：命令行工具 wdm，自包含单文件（win-x64），目标机器无需安装 .NET 运行时。
+          WPF 桌面程序（自包含单文件，目标机器无需安装 .NET 运行时）：
+          - WebDeployManager-Desktop-win-x64.exe（推荐，64 位 Windows）
+          - WebDeployManager-Desktop-win-x86.exe（32 位 Windows）
+          - WebDeployManager-Desktop-win-arm64.exe（Windows on ARM）
+
+          命令行工具 wdm（自包含单文件，目标机器无需安装 .NET 运行时）：
+          - wdm-win-x64.exe（推荐，64 位 Windows）
+          - wdm-win-x86.exe（32 位 Windows）
+          - wdm-win-arm64.exe（Windows on ARM）
 
           直接运行即可；数据目录默认为可执行文件所在目录（站点配置与 Backups 都保存在那里），CLI 可用 --data-dir 指定其他目录。
           "@
-          $assets = @(
-            "artifacts/desktop/WebDeployManager-Desktop-win-x86.exe",
-            "artifacts/cli/wdm-win-x64.exe"
-          )
           if (gh release view $tag --json tagName 2>$null) {
             # 已存在同名 Release：更新说明并上传 exe（旧附件由维护者手动清理）。
             gh release edit $tag --title "WebDeployManager $tag" --notes $notes

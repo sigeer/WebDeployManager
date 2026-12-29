@@ -1,0 +1,9 @@
+<Project>
+
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <Product>WebDeployManager</Product>
+    <Copyright>Copyright (c) 2026 sigeer</Copyright>
+  </PropertyGroup>
+
+</Project>

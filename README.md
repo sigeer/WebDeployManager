@@ -11,7 +11,7 @@
 
 ## 桌面程序
 
-从 [Releases](https://github.com/sigeer/WebDeployManager/releases) 下载 `WebDeployManager-Desktop-win-x86.exe` 直接运行（自包含单文件，无需安装 .NET 运行时）。
+从 [Releases](https://github.com/sigeer/WebDeployManager/releases) 下载对应平台的 `WebDeployManager-Desktop-<平台>.exe` 直接运行（自包含单文件，无需安装 .NET 运行时）。提供 `win-x64`（推荐）、`win-x86`、`win-arm64` 三个版本。
 
 1. 左侧添加站点：填写名称、站点目录；ASP.NET Core 站点勾选对应选项。
 2. 右侧选择更新源（目录或 zip），可先“预览变更”，再“开始更新”。
@@ -21,7 +21,7 @@
 
 ## 命令行
 
-从 Releases 下载 `wdm-win-x64.exe`（自包含单文件），或 `dotnet run --project src/WebDeployManager.Cli -- ...`。
+从 Releases 下载对应平台的 `wdm-<平台>.exe`（自包含单文件，提供 `win-x64`、`win-x86`、`win-arm64`），或 `dotnet run --project src/WebDeployManager.Cli -- ...`。
 
 ```text
 wdm sites add <名称> <站点目录> [--aspnet]
