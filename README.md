@@ -148,6 +148,23 @@ dotnet run --project src/WebDeployManager.Desktop
 
 测试基于每个用例独立的临时目录，覆盖：只备份被覆盖文件/跳过相同文件/新增记录、无改动不建备份、只处理更新源内文件、zip 更新源（解压、不剥离顶层目录、路径穿越/重复条目/损坏包拒绝、zip 位于数据目录拒绝）、应用中途失败自动恢复并记录 `Failed`、备份阶段取消保留上一次备份、回滚还原/删除/冲突/`--force`、只回滚最近一次且旧备份被替换、清单与备份文件篡改检测、清单校验和、路径穿越与目录嵌套校验、站点锁、ASP.NET Core 离线标记的放置与恢复（含失败与回滚路径）。
 
+## 发布
+
+桌面程序使用自包含单文件发布（目标机器无需安装 .NET 运行时；WPF 不支持 `PublishTrimmed`，体积主要靠单文件压缩减小）：
+
+```bash
+# 桌面程序：win-x86、自包含、单文件压缩，输出一个约 58 MB 的 exe
+dotnet publish src/WebDeployManager.Desktop/WebDeployManager.Desktop.csproj -c Release -p:PublishProfile=FolderProfile
+
+# 命令行：win-x64、自包含、单文件压缩，输出约 36 MB 的 wdm.exe
+dotnet publish src/WebDeployManager.Cli/WebDeployManager.Cli.csproj -c Release -r win-x64 --self-contained true ^
+  -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none
+```
+
+桌面程序默认输出到 `src/WebDeployManager.Desktop/bin/Release/net10.0-windows/publish/desktop-win-x86/`。
+
+推送 `v*` 标签（如 `git tag v1.0.0 && git push origin v1.0.0`）会触发 `.github/workflows/release.yml`：运行测试、发布桌面程序与 CLI，并把 `WebDeployManager-Desktop-win-x86.zip` 和 `wdm-win-x64.zip` 上传到对应的 GitHub Release。
+
 ## 限制与注意事项
 
 - 只同步文件，不跟踪空目录；目标目录中的空目录不会被删除或重建。

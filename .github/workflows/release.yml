@@ -1,0 +1,76 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Test
+        run: dotnet test tests/WebDeployManager.Core.Tests/WebDeployManager.Core.Tests.csproj -c Release
+
+      - name: Publish Desktop (self-contained, single-file, win-x86)
+        run: dotnet publish src/WebDeployManager.Desktop/WebDeployManager.Desktop.csproj -c Release -p:PublishProfile=FolderProfile -o artifacts/desktop
+
+      - name: Publish CLI (self-contained, single-file, win-x64)
+        run: >-
+          dotnet publish src/WebDeployManager.Cli/WebDeployManager.Cli.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true
+          -p:EnableCompressionInSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:DebugType=none
+          -o artifacts/cli
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts/release | Out-Null
+          Compress-Archive -Path artifacts/desktop/WebDeployManager.Desktop.exe -DestinationPath artifacts/release/WebDeployManager-Desktop-win-x86.zip
+          Compress-Archive -Path artifacts/cli/wdm.exe -DestinationPath artifacts/release/wdm-win-x64.zip
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-packages
+          path: artifacts/release/*.zip
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $notes = @"
+          WebDeployManager $tag
+
+          - WebDeployManager-Desktop-win-x86.zip：WPF 桌面程序，自包含单文件（win-x86），目标机器无需安装 .NET 运行时。
+          - wdm-win-x64.zip：命令行工具 wdm，自包含单文件（win-x64），目标机器无需安装 .NET 运行时。
+
+          解压后直接运行即可；数据目录默认为可执行文件所在目录（站点配置与 Backups 都保存在那里），CLI 可用 --data-dir 指定其他目录。
+          "@
+          $assets = @(
+            "artifacts/release/WebDeployManager-Desktop-win-x86.zip",
+            "artifacts/release/wdm-win-x64.zip"
+          )
+          if (gh release view $tag --json tagName 2>$null) {
+            gh release upload $tag @assets --clobber
+          } else {
+            gh release create $tag @assets --title "WebDeployManager $tag" --notes $notes
+          }
